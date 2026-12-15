@@ -178,6 +178,12 @@ Wszelkie sugestie, usprawnienia augmentacji danych oraz rozwój parsera są mile
 
 ---
 
+## 📄 Licencja
+
+Projekt dystrybuowany na licencji **MIT**. Szczegółowe informacje znajdują się w pliku [`license.txt`](license.txt).
+
+---
+
 <div align="center">
 
 Made with ♡ by [**Jacekarino**](https://github.com/Jacekarino)
