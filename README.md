@@ -134,11 +134,6 @@ python -m http.server 8000
 npx serve .
 ```
 
-### 3. Wdrożenie na Cloudflare Pages
-1. Połącz repozytorium GitHub z **Cloudflare Pages**.
-2. Pozostaw pole **Build command** puste.
-3. Ustaw **Build output directory** na `/`.
-
 ---
 
 ## 📂 Struktura Projektu
