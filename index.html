@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="pl" class="dark">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NeuroCalc</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+
+<body class="min-h-screen antialiased selection:bg-[#1f3760] selection:text-[#d3e3fd]">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-1">
+      <div>
+        <div class="flex items-center gap-3">
+          <div
+            class="w-10 h-10 rounded-2xl bg-[#1f3760] text-[#a8c7fa] flex items-center justify-center font-mono-math font-bold text-lg select-none">
+            ∑
+          </div>
+          <div>
+            <h1 class="text-xl sm:text-2xl font-semibold tracking-tight text-[#e2e2e9]">
+              NeuroCalc
+            </h1>
+            <p class="text-xs sm:text-sm text-[#c4c6d0]">
+              Prosty kalkulator z rozpoznawaniem pisma odręcznego
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-3 self-start sm:self-auto">
+        <span id="tf-backend-pill"
+          class="px-3 py-1.5 rounded-full text-xs font-mono-math bg-[#1d2026] text-[#c4c6d0] border border-[#44474e]/50">
+          TF.js: inicjalizacja...
+        </span>
+        <div id="model-status-badge" class="status-badge status-untrained" role="status" aria-live="polite">
+          <span class="status-dot"></span>
+          <span id="model-status-text">Nieprzeszkolony</span>
+        </div>
+      </div>
+    </header>
+
+    <section aria-label="Panel treningu sieci neuronowej" class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+      <div class="md-card p-5 sm:p-6 lg:col-span-5 flex flex-col justify-between space-y-5">
+        <div class="space-y-4">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <h2 class="text-base font-semibold text-[#e2e2e9]">Trening sieci neuronowej</h2>
+              <p class="text-xs text-[#c4c6d0] mt-0.5">
+                Syntetyczny zbiór treningowy z augmentacją
+              </p>
+            </div>
+          </div>
+
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <label for="epoch-slider" class="text-xs font-medium text-[#c4c6d0]">Liczba epok uczenia</label>
+              <span id="epoch-value-badge"
+                class="px-2.5 py-0.5 rounded-full bg-[#1f3760] text-[#d3e3fd] text-xs font-mono-math font-semibold">
+                15 epok
+              </span>
+            </div>
+            <input id="epoch-slider" type="range" min="5" max="50" step="1" value="15" class="md-slider"
+              aria-label="Liczba epok uczenia" />
+            <div class="flex items-center justify-between text-[11px] font-mono-math text-[#8e9099]">
+              <span>5</span>
+              <span id="dataset-info-label">14 klas × 120 wariantów = 1680 próbek</span>
+              <span>50</span>
+            </div>
+          </div>
+
+          <button id="btn-train-model" type="button"
+            class="md-btn-primary w-full py-3 px-5 text-sm flex items-center justify-center gap-2">
+            <span id="btn-train-label">Trenuj sieć (Generuj dane i ucz)</span>
+          </button>
+        </div>
+
+        <div class="space-y-3 pt-2 border-t border-[#44474e]/40">
+          <div class="flex items-center justify-between text-xs">
+            <span id="training-stage-label" class="text-[#c4c6d0]">Postęp treningu CNN</span>
+            <span id="epoch-counter-label" class="font-mono-math font-medium text-[#e2e2e9]">Epoka 0 / 15</span>
+          </div>
+
+          <div class="training-progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100"
+            aria-valuenow="0" id="training-progressbar">
+            <div id="training-progress-fill" class="training-progress-fill" style="width: 0%"></div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5 pt-1">
+            <div class="bg-[#1d2026] rounded-2xl px-3.5 py-2.5 border border-[#44474e]/30">
+              <div class="text-[11px] text-[#8e9099]">Strata (Loss)</div>
+              <div id="metric-loss" class="text-base font-mono-math font-semibold text-[#e2e2e9] mt-0.5">—</div>
+            </div>
+            <div class="bg-[#1d2026] rounded-2xl px-3.5 py-2.5 border border-[#44474e]/30">
+              <div class="text-[11px] text-[#8e9099]">Dokładność (Accuracy)</div>
+              <div id="metric-acc" class="text-base font-mono-math font-semibold text-[#a6d3a0] mt-0.5">—</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="md-card p-5 sm:p-6 lg:col-span-7 flex flex-col justify-between">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h2 class="text-base font-semibold text-[#e2e2e9]">Przebieg procesu uczenia</h2>
+            <p class="text-xs text-[#c4c6d0]">Aktualizacja po każdej epoce (propagacja wsteczna · optymalizator Adam)
+            </p>
+          </div>
+          <div class="flex items-center gap-4 text-xs">
+            <span class="inline-flex items-center gap-1.5 text-[#c4c6d0]">
+              <span class="w-2.5 h-2.5 rounded-full bg-[#f2b8b5]"></span> Loss
+            </span>
+            <span class="inline-flex items-center gap-1.5 text-[#c4c6d0]">
+              <span class="w-2.5 h-2.5 rounded-full bg-[#a8c7fa]"></span> Accuracy
+            </span>
+          </div>
+        </div>
+
+        <div class="relative w-full h-60 sm:h-64">
+          <canvas id="training-chart"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <section aria-label="Kalkulator pisma odręcznego" class="md-card p-5 sm:p-6 space-y-5">
+      <div class="md-display-screen p-5 sm:p-6 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div class="space-y-1.5 min-w-0">
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-medium uppercase tracking-wider text-[#8e9099]">Rozpoznane wyrażenie</span>
+            <span id="untrained-hint-pill" class="text-[11px] px-2.5 py-0.5 rounded-full bg-[#423012] text-[#ffdea8]">
+              Nieprzeszkolony
+            </span>
+          </div>
+          <div id="expression-string" class="text-xl sm:text-2xl font-mono-math font-medium text-[#e2e2e9] break-all">
+            Narysuj znaki w polu poniżej...
+          </div>
+          <div id="expression-error" class="text-xs font-medium text-[#f2b8b5] hidden" role="alert"></div>
+        </div>
+
+        <div class="md:text-right shrink-0 pt-2 md:pt-0 border-t md:border-t-0 border-[#44474e]/40">
+          <div class="text-xs font-medium uppercase tracking-wider text-[#8e9099] md:mb-1">Wynik obliczeń</div>
+          <div id="expression-result"
+            class="text-3xl sm:text-4xl lg:text-5xl font-mono-math font-bold tracking-tight text-[#a8c7fa]">
+            =
+          </div>
+        </div>
+      </div>
+
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <span class="text-sm font-medium text-[#e2e2e9]">Pole pisania równania</span>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3">
+          <span class="text-xs text-[#8e9099]">
+            Symbole: <span class="font-mono-math text-[#c4c6d0]">0–9 | + | - | * (x, ·) | / (:, ÷)</span>
+          </span>
+          <button id="btn-clear-all" type="button" class="md-btn-outlined px-4 py-1.5 text-xs">
+            Wyczyść
+          </button>
+        </div>
+      </div>
+
+      <div class="unified-scroll-container">
+        <div id="unified-stage" class="unified-stage" style="--slot-count: 10;">
+          <div id="unified-pad-wrapper" class="unified-pad-wrapper">
+            <canvas id="unified-canvas" width="1100" height="140" class="unified-canvas"></canvas>
+            <div id="unified-dividers" class="unified-dividers" aria-hidden="true"></div>
+          </div>
+
+          <div id="slot-preds-container" class="slot-preds-grid"></div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="pt-2 pb-6 text-center text-xs text-[#8e9099]">
+      Projekt: Metody Sztucznej Inteligencji <br />Autor: Jacek Kowalczyk <br />GitHub: Jacekarino
+    </footer>
+  </div>
+
+  <script defer src="./js/preprocessing.js"></script>
+  <script defer src="./js/dataset.js"></script>
+  <script defer src="./js/model.js"></script>
+  <script defer src="./js/evaluator.js"></script>
+  <script defer src="./js/chart.js"></script>
+  <script defer src="./js/app.js"></script>
+</body>
+
+</html>
